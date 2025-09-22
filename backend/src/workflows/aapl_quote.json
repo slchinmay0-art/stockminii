@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "steps": [
+    {
+      "id": "fetch_stock",
+      "type": "http_request",
+      "params": {
+        "method": "GET",
+        "url": "https://finnhub.io/api/v1/quote?symbol=AAPL&token={{FINNHUB_API_KEY}}"
+      }
+    },
+    {
+      "id": "parse_data",
+      "type": "transform",
+      "params": {
+        "input": "{{steps.fetch_stock.body}}",
+        "mapping": {
+          "symbol": "AAPL",
+          "currentPrice": "{{input.c}}",
+          "high": "{{input.h}}",
+          "low": "{{input.l}}",
+          "open": "{{input.o}}",
+          "previousClose": "{{input.pc}}",
+          "timestamp": "{{input.t}}"
+        }
+      }
+    },
+    {
+      "id": "send_response",
+      "type": "webhook_response",
+      "params": {
+        "status": 200,
+        "body": {
+          "symbol": "{{steps.parse_data.symbol}}",
+          "price": "{{steps.parse_data.currentPrice}}",
+          "high": "{{steps.parse_data.high}}",
+          "low": "{{steps.parse_data.low}}",
+          "open": "{{steps.parse_data.open}}",
+          "previousClose": "{{steps.parse_data.previousClose}}",
+          "timestamp": "{{steps.parse_data.timestamp}}"
+        }
+      }
+    }
+  ]
+}
+
+
