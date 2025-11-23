@@ -27,7 +27,7 @@ function App() {
   useEffect(() => {
     fetchMarketData()
     requestNotificationPermission()
-  }, [fetchMarketData, requestNotificationPermission])
+  }, [])
 
   // Monitor for new Telegram signals and show notifications
   useEffect(() => {

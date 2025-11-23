@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002'
 
 interface Stock {
   symbol: string
@@ -65,7 +65,7 @@ export const useStockStore = create<{
   fetchStockQuote: (symbol: string) => Promise<void>
   fetchHistoricalData: (symbol: string) => Promise<void>
   fetchNews: (symbol: string) => Promise<void>
-  fetchPredictions: () => Promise<void>
+  fetchPredictions: (symbol?: string, timeframe?: string) => Promise<any>
   fetchMarketData: () => Promise<void>
   setSelectedStock: (stock: Stock | null) => void
   // Telegram methods
@@ -142,15 +142,17 @@ export const useStockStore = create<{
     }
   },
 
-  fetchPredictions: async () => {
+  fetchPredictions: async (symbol: string = 'RELIANCE', timeframe: string = '1d') => {
     try {
       const response = await axios.post(`${API_URL}/api/predict`, {
-        symbol: 'RELIANCE',
-        timeframe: '1d'
+        symbol: symbol.toUpperCase(),
+        timeframe
       })
       set({ predictions: [response.data] })
+      return response.data
     } catch (error) {
       console.error('Error fetching predictions:', error)
+      throw error
     }
   },
 
@@ -161,7 +163,7 @@ export const useStockStore = create<{
         get().fetchStocks(),
         get().fetchPredictions()
       ])
-      
+
       // Mock market data for NIFTY and SENSEX
       set({
         marketData: {

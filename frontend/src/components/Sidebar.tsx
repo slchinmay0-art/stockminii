@@ -19,7 +19,7 @@ const Sidebar = () => {
 
   const checkTelegramBotStatus = async () => {
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/telegram/signals`)
+      const response = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5002'}/api/telegram/signals`)
       setTelegramBotStatus('online')
     } catch (error) {
       setTelegramBotStatus('offline')
@@ -55,9 +55,8 @@ const Sidebar = () => {
       </button>
 
       {/* Sidebar */}
-      <div className={`fixed left-0 top-0 h-full w-64 bg-white/5 backdrop-blur-sm border-r border-white/10 transition-transform duration-300 z-40 lg:translate-x-0 ${
-        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-      }`}>
+      <div className={`fixed left-0 top-0 h-full w-64 bg-white/5 backdrop-blur-sm border-r border-white/10 transition-transform duration-300 z-40 lg:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}>
         <div className="p-6">
           {/* Logo */}
           <div className="flex items-center space-x-3 mb-8">
@@ -80,11 +79,10 @@ const Sidebar = () => {
                   key={item.path}
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors touch-target ${
-                    isActive
-                      ? 'bg-orange-500/20 text-orange-500 border border-orange-500/30'
-                      : 'text-gray-300 hover:text-white hover:bg-white/5'
-                  }`}
+                  className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors touch-target ${isActive
+                    ? 'bg-orange-500/20 text-orange-500 border border-orange-500/30'
+                    : 'text-gray-300 hover:text-white hover:bg-white/5'
+                    }`}
                 >
                   <Icon className="w-5 h-5" />
                   <span className="font-medium">{item.label}</span>
@@ -116,11 +114,10 @@ const Sidebar = () => {
           </div>
 
           {/* Telegram Bot Status */}
-          <div className={`mt-4 p-4 rounded-lg border ${
-            telegramBotStatus === 'online' ? 'bg-green-500/10 border-green-500/20' :
+          <div className={`mt-4 p-4 rounded-lg border ${telegramBotStatus === 'online' ? 'bg-green-500/10 border-green-500/20' :
             telegramBotStatus === 'offline' ? 'bg-red-500/10 border-red-500/20' :
-            'bg-yellow-500/10 border-yellow-500/20'
-          }`}>
+              'bg-yellow-500/10 border-yellow-500/20'
+            }`}>
             <div className="flex items-center space-x-2 mb-3">
               {telegramBotStatus === 'online' ? (
                 <Wifi className="w-4 h-4 text-green-500" />
@@ -129,24 +126,22 @@ const Sidebar = () => {
               ) : (
                 <div className="w-4 h-4 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
               )}
-              <h3 className={`text-sm font-semibold ${
-                telegramBotStatus === 'online' ? 'text-green-500' :
+              <h3 className={`text-sm font-semibold ${telegramBotStatus === 'online' ? 'text-green-500' :
                 telegramBotStatus === 'offline' ? 'text-red-500' :
-                'text-yellow-500'
-              }`}>
+                  'text-yellow-500'
+                }`}>
                 Telegram Bot
               </h3>
             </div>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-300">Status</span>
-                <span className={`text-sm font-semibold ${
-                  telegramBotStatus === 'online' ? 'text-green-500' :
+                <span className={`text-sm font-semibold ${telegramBotStatus === 'online' ? 'text-green-500' :
                   telegramBotStatus === 'offline' ? 'text-red-500' :
-                  'text-yellow-500'
-                }`}>
+                    'text-yellow-500'
+                  }`}>
                   {telegramBotStatus === 'online' ? 'Online' :
-                   telegramBotStatus === 'offline' ? 'Offline' : 'Checking...'}
+                    telegramBotStatus === 'offline' ? 'Offline' : 'Checking...'}
                 </span>
               </div>
               <div className="flex justify-between items-center">
@@ -162,7 +157,7 @@ const Sidebar = () => {
 
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
-        <div 
+        <div
           className="lg:hidden fixed inset-0 bg-black/50 z-30"
           onClick={() => setIsMobileMenuOpen(false)}
         />

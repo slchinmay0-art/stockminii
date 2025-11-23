@@ -1,12 +1,28 @@
 import { useState, useEffect } from 'react'
-import { TrendingUp, TrendingDown, Target, BarChart3, PieChart, Activity } from 'lucide-react'
+import { TrendingUp, TrendingDown, Target, BarChart3, Activity } from 'lucide-react'
 import { useStockStore } from '../store/stockStore'
-import { PieChart as RechartsPieChart, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line } from 'recharts'
+import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line } from 'recharts'
+
+type ConfidenceRange = {
+  range: string
+  min: number
+  max: number
+  count: number
+  color: string
+}
+
+type ConfidenceStats = {
+  average: number
+  high: number
+  medium: number
+  low: number
+  total: number
+}
 
 const SignalConfidenceViz = () => {
   const { telegramSignals, fetchTelegramSignals } = useStockStore()
   const [selectedPeriod, setSelectedPeriod] = useState('7D')
-  const [chartData, setChartData] = useState<any[]>([])
+  const [chartData, setChartData] = useState<ConfidenceRange[]>([])
 
   useEffect(() => {
     fetchTelegramSignals()
@@ -30,7 +46,7 @@ const SignalConfidenceViz = () => {
     const filteredSignals = telegramSignals.filter(signal => signal.timestamp >= cutoffDate)
     
     // Confidence distribution data
-    const confidenceRanges = [
+    const confidenceRanges: ConfidenceRange[] = [
       { range: '0-20%', min: 0, max: 20, count: 0, color: '#EF4444' },
       { range: '21-40%', min: 21, max: 40, count: 0, color: '#F97316' },
       { range: '41-60%', min: 41, max: 60, count: 0, color: '#EAB308' },
@@ -46,9 +62,9 @@ const SignalConfidenceViz = () => {
     setChartData(confidenceRanges.filter(r => r.count > 0))
   }
 
-  const getConfidenceStats = () => {
+  const getConfidenceStats = (): ConfidenceStats => {
     const totalSignals = telegramSignals.length
-    if (totalSignals === 0) return { average: 0, high: 0, medium: 0, low: 0 }
+    if (totalSignals === 0) return { average: 0, high: 0, medium: 0, low: 0, total: 0 }
     
     const average = telegramSignals.reduce((sum, signal) => sum + signal.confidence, 0) / totalSignals
     const high = telegramSignals.filter(s => s.confidence >= 80).length
@@ -184,7 +200,7 @@ const SignalConfidenceViz = () => {
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <RechartsPieChart>
-                <PieChart
+                <Pie
                   data={chartData}
                   cx="50%"
                   cy="50%"
@@ -195,7 +211,7 @@ const SignalConfidenceViz = () => {
                   {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
-                </PieChart>
+                </Pie>
                 <Tooltip 
                   contentStyle={{
                     backgroundColor: '#1F2937',

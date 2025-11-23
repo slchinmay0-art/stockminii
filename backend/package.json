@@ -2,7 +2,6 @@
   "name": "stock-predict-backend",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
@@ -18,9 +17,15 @@
     "helmet": "^7.1.0",
     "http": "^0.0.1-security",
     "node-telegram-bot-api": "^0.66.0",
+    "sequelize": "^6.37.7",
+    "smartapi-javascript": "^1.0.27",
+    "sqlite3": "^5.1.7",
+    "totp-generator": "^2.0.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "eslint": "^9.10.0"
+    "eslint": "^9.10.0",
+    "jest": "^30.2.0",
+    "supertest": "^7.1.4"
   }
 }

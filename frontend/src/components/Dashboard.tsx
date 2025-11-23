@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { createChart, ColorType, ISeriesApi } from 'lightweight-charts'
 import { useStockStore } from '../store/stockStore'
 import { TrendingUp, TrendingDown, Target, Shield, MessageSquare, Activity } from 'lucide-react'
+import StockSearch from './StockSearch'
 
 const Dashboard = () => {
   const chartContainerRef = useRef<HTMLDivElement>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
-  const { 
-    selectedStock, 
-    candlestickData, 
-    fetchStockQuote, 
+  const {
+    selectedStock,
+    candlestickData,
+    fetchStockQuote,
     fetchHistoricalData,
     telegramSignals,
     telegramIndexData,
@@ -84,25 +85,48 @@ const Dashboard = () => {
 
   useEffect(() => {
     // WebSocket connection for live data
-    const ws = new WebSocket('ws://localhost:4000/ws/live')
+    const ws = new WebSocket('ws://localhost:5002/ws/live')
     setWs(ws)
 
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'subscribe', symbol: 'RELIANCE' }))
+      if (selectedStock) {
+        ws.send(JSON.stringify({ type: 'subscribe', symbol: selectedStock.symbol }))
+      }
     }
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data)
-      if (data.type === 'tick' && data.symbol === 'RELIANCE') {
-        // Update live price
-        console.log('Live price update:', data.price)
+      if (data.type === 'tick' && selectedStock && data.symbol === selectedStock.symbol) {
+        // Update live price locally for immediate feedback
+        // Note: In a real app, we might want to throttle this or update the store
+        const price = parseFloat(data.price)
+
+        // Update chart
+        if (seriesRef.current) {
+          const lastCandle = candlestickData[candlestickData.length - 1]
+          if (lastCandle) {
+            const updatedCandle = {
+              ...lastCandle,
+              close: price,
+              high: Math.max(lastCandle.high, price),
+              low: Math.min(lastCandle.low, price),
+              time: lastCandle.time as any // Cast for lightweight-charts
+            }
+            seriesRef.current.update(updatedCandle)
+          }
+        }
       }
     }
 
     return () => {
       ws.close()
     }
-  }, [])
+  }, [selectedStock, candlestickData]) // Re-subscribe when stock changes
+
+  // Get latest prediction or signal
+  const latestSignal = telegramSignals.find(s => s.symbol === selectedStock?.symbol)
+  const signalAction = latestSignal?.action || 'HOLD'
+  const signalColor = signalAction === 'BUY' ? 'green' : signalAction === 'SELL' ? 'red' : 'yellow'
 
   return (
     <div className="p-8">
@@ -110,6 +134,11 @@ const Dashboard = () => {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-2">Dashboard</h1>
         <p className="text-gray-400">Real-time market analysis and trading insights</p>
+      </div>
+
+      {/* Global Stock Search */}
+      <div className="mb-6">
+        <StockSearch />
       </div>
 
       {/* Key Indicators */}
@@ -140,9 +169,9 @@ const Dashboard = () => {
         <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm text-gray-400">Signal Strength</span>
-            <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+            <div className={`w-3 h-3 bg-${signalColor}-500 rounded-full`}></div>
           </div>
-          <h3 className="text-lg font-semibold text-white">8/100</h3>
+          <h3 className="text-lg font-semibold text-white">{latestSignal ? latestSignal.confidence : 50}/100</h3>
         </div>
       </div>
 
@@ -157,10 +186,9 @@ const Dashboard = () => {
             {telegramSignals.slice(0, 3).map((signal) => (
               <div
                 key={signal.id}
-                className={`bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 ${
-                  signal.action === 'BUY' ? 'border-green-500/30' :
+                className={`bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 ${signal.action === 'BUY' ? 'border-green-500/30' :
                   signal.action === 'SELL' ? 'border-red-500/30' : 'border-yellow-500/30'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center space-x-2">
@@ -173,15 +201,17 @@ const Dashboard = () => {
                     )}
                     <span className="font-semibold text-white">{signal.symbol}</span>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    signal.action === 'BUY' ? 'bg-green-500/20 text-green-500' :
+                  <span className={`text-xs px-2 py-1 rounded-full ${signal.action === 'BUY' ? 'bg-green-500/20 text-green-500' :
                     signal.action === 'SELL' ? 'bg-red-500/20 text-red-500' : 'bg-yellow-500/20 text-yellow-500'
-                  }`}>
+                    }`}>
                     {signal.action}
                   </span>
                 </div>
                 <div className="text-sm text-gray-400">
                   ₹{signal.price.toFixed(2)} • {signal.confidence}% confidence
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {new Date(signal.timestamp).toLocaleTimeString()}
                 </div>
               </div>
             ))}
@@ -200,10 +230,9 @@ const Dashboard = () => {
             {telegramIndexData.slice(0, 2).map((index) => (
               <div
                 key={index.index}
-                className={`bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 ${
-                  index.changePercent > 0 ? 'border-green-500/30' :
+                className={`bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 ${index.changePercent > 0 ? 'border-green-500/30' :
                   index.changePercent < 0 ? 'border-red-500/30' : 'border-gray-500/30'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-semibold text-white">{index.index}</span>
@@ -218,10 +247,9 @@ const Dashboard = () => {
                 <div className="text-lg font-bold text-white">
                   ₹{index.value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </div>
-                <div className={`text-sm ${
-                  index.changePercent > 0 ? 'text-green-500' :
+                <div className={`text-sm ${index.changePercent > 0 ? 'text-green-500' :
                   index.changePercent < 0 ? 'text-red-500' : 'text-gray-500'
-                }`}>
+                  }`}>
                   {index.changePercent > 0 ? '+' : ''}{index.changePercent.toFixed(2)}%
                 </div>
               </div>
@@ -233,20 +261,6 @@ const Dashboard = () => {
       {/* Chart Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Chart */}
-        <div className="lg:col-span-2">
-          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-white">Price Chart</h2>
-              <div className="text-right">
-                <div className="text-2xl font-bold text-white">
-                  ₹{selectedStock?.price?.toFixed(2) || '1615.68'}
-                </div>
-                <div className="text-sm text-gray-400">RELIANCE</div>
-              </div>
-            </div>
-            <div ref={chartContainerRef} className="w-full h-96" />
-          </div>
-        </div>
 
         {/* Trading Levels & Signal */}
         <div className="space-y-6">
@@ -256,15 +270,15 @@ const Dashboard = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-400">Support</span>
-                <span className="text-green-500 font-semibold">₹1200.00</span>
+                <span className="text-green-500 font-semibold">₹{(selectedStock?.price || 0) * 0.95}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-400">Resistance</span>
-                <span className="text-red-500 font-semibold">₹1400.00</span>
+                <span className="text-red-500 font-semibold">₹{(selectedStock?.price || 0) * 1.05}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-400">Trend</span>
-                <span className="text-orange-500 font-semibold">Uptrend</span>
+                <span className="text-orange-500 font-semibold">{signalAction === 'BUY' ? 'Uptrend' : 'Downtrend'}</span>
               </div>
             </div>
           </div>
@@ -272,11 +286,11 @@ const Dashboard = () => {
           {/* Trading Signal */}
           <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-white mb-4">Trading Signal</h3>
-            <button className="w-full bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-3 px-6 rounded-lg transition-colors mb-3">
-              BUY
+            <button className={`w-full bg-${signalColor}-500 hover:bg-${signalColor}-600 text-black font-bold py-3 px-6 rounded-lg transition-colors mb-3`}>
+              {signalAction}
             </button>
             <p className="text-sm text-gray-400 text-center">
-              Based on multiple technical indicators
+              Based on {latestSignal ? 'Telegram Signal' : 'Technical Analysis'}
             </p>
           </div>
         </div>

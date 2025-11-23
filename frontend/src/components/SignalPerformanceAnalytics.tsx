@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { TrendingUp, TrendingDown, Target, BarChart3, Activity, Calendar, DollarSign, Percent } from 'lucide-react'
+import { TrendingUp, Target, BarChart3, DollarSign } from 'lucide-react'
 import { useStockStore } from '../store/stockStore'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Cell, AreaChart, Area } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, AreaChart, Area } from 'recharts'
 
 interface SignalPerformance {
   id: string
@@ -17,17 +17,57 @@ interface SignalPerformance {
   holdingPeriod: number // in days
 }
 
+type PerformanceAnalyticsPoint = {
+  date: string
+  performance: number
+  successRate: number
+  signalCount: number
+  timestamp: number
+}
+
+type SymbolPerformance = {
+  symbol: string
+  totalSignals: number
+  successfulSignals: number
+  totalReturn: number
+  avgConfidence: number
+  winRate: number
+  avgReturn: number
+}
+
+type ConfidencePerformance = {
+  range: string
+  count: number
+  avgPerformance: number
+  winRate: number
+  color: string
+}
+
+type PerformanceStats = {
+  totalSignals: number
+  successfulSignals: number
+  failedSignals: number
+  avgReturn: number
+  winRate: number
+  bestSignal: SignalPerformance | null
+  worstSignal: SignalPerformance | null
+  totalReturn: number
+}
+
 const SignalPerformanceAnalytics = () => {
   const { telegramSignals, fetchTelegramSignals } = useStockStore()
   const [performanceData, setPerformanceData] = useState<SignalPerformance[]>([])
   const [selectedPeriod, setSelectedPeriod] = useState('30D')
   const [selectedSymbol, setSelectedSymbol] = useState('ALL')
-  const [analyticsData, setAnalyticsData] = useState<any[]>([])
+  const [analyticsData, setAnalyticsData] = useState<PerformanceAnalyticsPoint[]>([])
 
   useEffect(() => {
     fetchTelegramSignals()
-    generatePerformanceData()
   }, [fetchTelegramSignals])
+
+  useEffect(() => {
+    generatePerformanceData()
+  }, [telegramSignals])
 
   useEffect(() => {
     generateAnalyticsData()
@@ -42,6 +82,7 @@ const SignalPerformanceAnalytics = () => {
       
       return {
         ...signal,
+        signalPrice: signal.price,
         actualPrice,
         performance: isSuccess ? performance : -Math.abs(performance),
         status: isSuccess ? 'success' : 'failed',
@@ -70,7 +111,7 @@ const SignalPerformanceAnalytics = () => {
     }
     
     // Generate daily performance data
-    const dailyData = []
+    const dailyData: PerformanceAnalyticsPoint[] = []
     for (let i = days; i >= 0; i--) {
       const date = new Date(Date.now() - (i * 24 * 60 * 60 * 1000))
       const daySignals = filteredData.filter(signal => {
@@ -102,7 +143,7 @@ const SignalPerformanceAnalytics = () => {
     setAnalyticsData(dailyData)
   }
 
-  const getPerformanceStats = () => {
+  const getPerformanceStats = (): PerformanceStats => {
     const periods = {
       '7D': 7,
       '30D': 30,
@@ -128,15 +169,13 @@ const SignalPerformanceAnalytics = () => {
     
     const winRate = totalSignals > 0 ? (successfulSignals / totalSignals) * 100 : 0
     
-    const bestSignal = filteredData.reduce((best, signal) => 
-      signal.performance > best.performance ? signal : best, 
-      { performance: -Infinity } as SignalPerformance
-    )
-    
-    const worstSignal = filteredData.reduce((worst, signal) => 
-      signal.performance < worst.performance ? signal : worst, 
-      { performance: Infinity } as SignalPerformance
-    )
+    const bestSignal = filteredData.length > 0
+      ? filteredData.reduce((best, signal) => signal.performance > best.performance ? signal : best, filteredData[0])
+      : null
+
+    const worstSignal = filteredData.length > 0
+      ? filteredData.reduce((worst, signal) => signal.performance < worst.performance ? signal : worst, filteredData[0])
+      : null
     
     return {
       totalSignals,
@@ -150,15 +189,17 @@ const SignalPerformanceAnalytics = () => {
     }
   }
 
-  const getSymbolPerformance = () => {
-    const symbolStats = performanceData.reduce((acc, signal) => {
+  const getSymbolPerformance = (): SymbolPerformance[] => {
+    const symbolStats = performanceData.reduce<Record<string, SymbolPerformance>>((acc, signal) => {
       if (!acc[signal.symbol]) {
         acc[signal.symbol] = {
           symbol: signal.symbol,
           totalSignals: 0,
           successfulSignals: 0,
           totalReturn: 0,
-          avgConfidence: 0
+          avgConfidence: 0,
+          winRate: 0,
+          avgReturn: 0
         }
       }
       
@@ -168,23 +209,23 @@ const SignalPerformanceAnalytics = () => {
       acc[signal.symbol].avgConfidence += signal.confidence
       
       return acc
-    }, {} as any)
+    }, {})
     
-    return Object.values(symbolStats).map((stat: any) => ({
+    return Object.values(symbolStats).map((stat) => ({
       ...stat,
       winRate: (stat.successfulSignals / stat.totalSignals) * 100,
       avgReturn: stat.totalReturn / stat.totalSignals,
       avgConfidence: stat.avgConfidence / stat.totalSignals
-    })).sort((a: any, b: any) => b.avgReturn - a.avgReturn)
+    })).sort((a, b) => b.avgReturn - a.avgReturn)
   }
 
-  const getConfidencePerformance = () => {
+  const getConfidencePerformance = (): ConfidencePerformance[] => {
     const confidenceRanges = [
-      { range: '0-20%', min: 0, max: 20, signals: [], color: '#EF4444' },
-      { range: '21-40%', min: 21, max: 40, signals: [], color: '#F97316' },
-      { range: '41-60%', min: 41, max: 60, signals: [], color: '#EAB308' },
-      { range: '61-80%', min: 61, max: 80, signals: [], color: '#22C55E' },
-      { range: '81-100%', min: 81, max: 100, signals: [], color: '#10B981' }
+      { range: '0-20%', min: 0, max: 20, signals: [] as SignalPerformance[], color: '#EF4444' },
+      { range: '21-40%', min: 21, max: 40, signals: [] as SignalPerformance[], color: '#F97316' },
+      { range: '41-60%', min: 41, max: 60, signals: [] as SignalPerformance[], color: '#EAB308' },
+      { range: '61-80%', min: 61, max: 80, signals: [] as SignalPerformance[], color: '#22C55E' },
+      { range: '81-100%', min: 81, max: 100, signals: [] as SignalPerformance[], color: '#10B981' }
     ]
     
     performanceData.forEach(signal => {
@@ -469,21 +510,29 @@ const SignalPerformanceAnalytics = () => {
           <div className="space-y-4">
             <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-green-500 font-semibold">Best Signal</span>
-                <span className="text-green-500 font-bold">+{stats.bestSignal.performance?.toFixed(2)}%</span>
+                    <span className="text-green-500 font-semibold">Best Signal</span>
+                <span className="text-green-500 font-bold">
+                  {stats.bestSignal ? `+${stats.bestSignal.performance.toFixed(2)}%` : 'N/A'}
+                </span>
               </div>
               <div className="text-sm text-gray-300">
-                {stats.bestSignal.symbol} • {stats.bestSignal.action} • {stats.bestSignal.confidence}% confidence
+                {stats.bestSignal
+                  ? `${stats.bestSignal.symbol} • ${stats.bestSignal.action} • ${stats.bestSignal.confidence}% confidence`
+                  : 'Insufficient data'}
               </div>
             </div>
             
             <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-red-500 font-semibold">Worst Signal</span>
-                <span className="text-red-500 font-bold">{stats.worstSignal.performance?.toFixed(2)}%</span>
+                <span className="text-red-500 font-bold">
+                  {stats.worstSignal ? `${stats.worstSignal.performance.toFixed(2)}%` : 'N/A'}
+                </span>
               </div>
               <div className="text-sm text-gray-300">
-                {stats.worstSignal.symbol} • {stats.worstSignal.action} • {stats.worstSignal.confidence}% confidence
+                {stats.worstSignal
+                  ? `${stats.worstSignal.symbol} • ${stats.worstSignal.action} • ${stats.worstSignal.confidence}% confidence`
+                  : 'Insufficient data'}
               </div>
             </div>
           </div>

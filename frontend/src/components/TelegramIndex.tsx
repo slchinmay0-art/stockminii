@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { TrendingUp, TrendingDown, BarChart3, Activity, RefreshCw } from 'lucide-react'
 import axios from 'axios'
+import StockSearch from './StockSearch'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002'
 
 interface TelegramIndexData {
   index: string
@@ -121,6 +122,11 @@ const TelegramIndex = () => {
         </div>
       </div>
 
+      {/* Global Stock Search */}
+      <div className="mb-6">
+        <StockSearch />
+      </div>
+
       {/* Market Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {indexData.map((index) => (
@@ -167,11 +173,10 @@ const TelegramIndex = () => {
             <div className="mt-4">
               <div className="w-full bg-black/20 rounded-full h-2">
                 <div
-                  className={`h-2 rounded-full ${
-                    index.changePercent > 0 ? 'bg-green-500' :
+                  className={`h-2 rounded-full ${index.changePercent > 0 ? 'bg-green-500' :
                     index.changePercent < 0 ? 'bg-red-500' : 'bg-gray-500'
-                  }`}
-                  style={{ 
+                    }`}
+                  style={{
                     width: `${Math.min(Math.abs(index.changePercent) * 10, 100)}%`,
                     marginLeft: index.changePercent < 0 ? `${100 - Math.min(Math.abs(index.changePercent) * 10, 100)}%` : '0'
                   }}
@@ -185,13 +190,13 @@ const TelegramIndex = () => {
       {/* Market Summary */}
       <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
         <h3 className="text-xl font-semibold text-white mb-4">Market Summary</h3>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Overall Performance */}
           <div className="text-center">
             <div className="text-2xl font-bold text-white mb-2">
-              {indexData.length > 0 ? 
-                (indexData.reduce((sum, index) => sum + index.changePercent, 0) / indexData.length).toFixed(2) + '%' : 
+              {indexData.length > 0 ?
+                (indexData.reduce((sum, index) => sum + index.changePercent, 0) / indexData.length).toFixed(2) + '%' :
                 '0.00%'
               }
             </div>

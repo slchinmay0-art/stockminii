@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Briefcase, DollarSign, TrendingUp, TrendingDown } from 'lucide-react'
+import StockSearch from './StockSearch'
 
 const Portfolio = () => {
   const [showAddStock, setShowAddStock] = useState(false)
@@ -39,6 +40,14 @@ const Portfolio = () => {
           <h1 className="text-3xl font-bold text-orange-500 mb-2">My Portfolio</h1>
           <p className="text-gray-400">Track your investments and performance</p>
         </div>
+      </div>
+
+      {/* Global Stock Search */}
+      <div className="mb-6">
+        <StockSearch />
+      </div>
+
+      <div className="flex items-center justify-end mb-8">
         <button
           onClick={() => setShowAddStock(true)}
           className="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center space-x-2"

@@ -1,20 +1,30 @@
 import { useState, useEffect } from 'react'
 import { Newspaper, TrendingUp, Calendar, ExternalLink } from 'lucide-react'
 import { useStockStore } from '../store/stockStore'
+import StockSearch from './StockSearch'
+
+interface MarketNewsArticle {
+  headline: string
+  source: string
+  category: string
+  date: string
+  sentiment: 'positive' | 'negative' | 'neutral'
+  summary: string
+  url?: string
+}
 
 const MarketNews = () => {
-  const { news, fetchNews } = useStockStore()
+  const { fetchNews } = useStockStore()
   const [selectedSymbol, setSelectedSymbol] = useState('RELIANCE')
 
   useEffect(() => {
     fetchNews(selectedSymbol)
   }, [selectedSymbol, fetchNews])
 
-  const marketNews = [
-    {
-      headline: "HCLTech anticipates revenue growth between 2% and 5% for fiscal year 2026, surpassing analyst expectations of 0% to 2%. This optimistic outlook contrasts with cautious projections from larger IT rivals like Infosys and Wipro, highlighting HCLTech's resilience in the face of industry challenges.",
-      type: "market_analysis"
-    },
+  const heroStory =
+    "HCLTech anticipates revenue growth between 2% and 5% for fiscal year 2026, surpassing analyst expectations of 0% to 2%. This optimistic outlook contrasts with cautious projections from larger IT rivals like Infosys and Wipro, highlighting HCLTech's resilience in the face of industry challenges."
+
+  const marketNews: MarketNewsArticle[] = [
     {
       headline: "Indian Corporate Earnings Show Signs of Revival in Fiscal Year 2026",
       source: "Reliance Industries",
@@ -67,6 +77,11 @@ const MarketNews = () => {
         <p className="text-gray-400">Stay updated with the latest market insights and company news</p>
       </div>
 
+      {/* Global Stock Search */}
+      <div className="mb-6">
+        <StockSearch />
+      </div>
+
       {/* Stock Filter */}
       <div className="mb-6">
         <div className="flex space-x-4">
@@ -88,20 +103,20 @@ const MarketNews = () => {
 
       {/* Market Analysis Banner */}
       <div className="mb-8 bg-blue-500/10 border border-blue-500/20 rounded-lg p-6">
-        <div className="flex items-start space-x-3">
-          <TrendingUp className="w-6 h-6 text-blue-500 mt-1" />
-          <div>
-            <p className="text-gray-300 leading-relaxed">
-              {marketNews[0].headline}
-            </p>
+          <div className="flex items-start space-x-3">
+            <TrendingUp className="w-6 h-6 text-blue-500 mt-1" />
+            <div>
+              <p className="text-gray-300 leading-relaxed">
+                {heroStory}
+              </p>
+            </div>
           </div>
-        </div>
       </div>
 
       {/* News Articles */}
       <div className="space-y-6">
-        {marketNews.slice(1).map((article, index) => (
-          <div key={index} className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
+        {marketNews.map((article) => (
+          <div key={article.headline} className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
                 <h3 className="text-xl font-semibold text-white mb-2 hover:text-orange-500 transition-colors cursor-pointer">

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { TrendingUp, TrendingDown, Clock, Target, Filter, Search } from 'lucide-react'
 import axios from 'axios'
+import StockSearch from './StockSearch'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002'
 
 interface TelegramSignal {
   id: string
@@ -55,7 +56,7 @@ const TelegramSignals = () => {
     }
 
     if (filters.symbol) {
-      filtered = filtered.filter(signal => 
+      filtered = filtered.filter(signal =>
         signal.symbol.toLowerCase().includes(filters.symbol.toLowerCase())
       )
     }
@@ -123,13 +124,18 @@ const TelegramSignals = () => {
         <p className="text-gray-400">Real-time trading signals from Telegram channels</p>
       </div>
 
+      {/* Global Stock Search */}
+      <div className="mb-6">
+        <StockSearch />
+      </div>
+
       {/* Filters */}
       <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6 mb-8">
         <div className="flex items-center space-x-4 mb-4">
           <Filter className="w-5 h-5 text-gray-400" />
           <h3 className="text-lg font-semibold text-white">Filters</h3>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Action Filter */}
           <div>
@@ -217,7 +223,7 @@ const TelegramSignals = () => {
                 <span className="opacity-75">Source:</span>
                 <span className="font-medium">{signal.source}</span>
               </div>
-              
+
               <div className="flex items-center justify-between text-sm">
                 <span className="opacity-75">Time:</span>
                 <div className="flex items-center space-x-1">
@@ -240,10 +246,9 @@ const TelegramSignals = () => {
                 </div>
                 <div className="w-full bg-black/20 rounded-full h-2">
                   <div
-                    className={`h-2 rounded-full ${
-                      signal.confidence >= 80 ? 'bg-green-500' :
+                    className={`h-2 rounded-full ${signal.confidence >= 80 ? 'bg-green-500' :
                       signal.confidence >= 60 ? 'bg-yellow-500' : 'bg-red-500'
-                    }`}
+                      }`}
                     style={{ width: `${signal.confidence}%` }}
                   ></div>
                 </div>

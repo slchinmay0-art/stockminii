@@ -1,54 +1,76 @@
 import { useState, useEffect } from 'react'
-import { Clock, Brain, BarChart3, CheckSquare, Target, Lightbulb } from 'lucide-react'
+import { Clock, Brain, BarChart3, CheckSquare, Target, Lightbulb, TrendingUp, TrendingDown } from 'lucide-react'
 import { useStockStore } from '../store/stockStore'
+import StockSearch from './StockSearch'
+import axios from 'axios'
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002'
 
 const AIPredictions = () => {
   const { predictions, fetchPredictions } = useStockStore()
   const [selectedTimeframe, setSelectedTimeframe] = useState('1d')
-  const [searchSymbol, setSearchSymbol] = useState('')
+  const [searchSymbol, setSearchSymbol] = useState('RELIANCE')
+  const [loading, setLoading] = useState(false)
+  const [predictionData, setPredictionData] = useState<any>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchPredictions()
-  }, [fetchPredictions])
+    fetchPredictions(searchSymbol, selectedTimeframe)
+  }, [searchSymbol, selectedTimeframe])
 
-  const predictionCards = [
-    {
-      symbol: 'NIFTY',
-      timeframe: '1 day',
-      sentiment: 'neutral',
-      targetPrice: 'N/A',
-      confidence: '65%',
-      signal: 'HOLD',
-      description: 'The Nifty 50 index shows mixed technical indicators, including a bullish engulfing pattern and a Head and Shoulders formation, with a neutral to slightly bullish market sentiment.'
-    },
-    {
-      symbol: 'NIFTY',
-      timeframe: '1 week',
-      sentiment: 'neutral',
-      targetPrice: 'N/A',
-      confidence: '65%',
-      signal: 'HOLD',
-      description: 'The Nifty 50 index is currently in a state of flux due to external pressures and internal market dynamics. While there are potential for short-term gains, the overall outlook remains uncertain.'
-    },
-    {
-      symbol: 'RELIANCE',
-      timeframe: '1 month',
-      sentiment: 'bullish',
-      targetPrice: '₹2650.00',
-      confidence: '75%',
-      signal: 'BUY',
-      description: 'Strong technical indicators with bullish momentum, supported by positive earnings outlook and sector tailwinds.'
-    },
-    {
-      symbol: 'TCS',
-      timeframe: '3 months',
-      sentiment: 'neutral',
-      targetPrice: '₹4200.00',
-      confidence: '65%',
-      signal: 'HOLD',
-      description: 'Stable performance expected with moderate growth. IT sector showing mixed signals due to global economic uncertainty.'
+  useEffect(() => {
+    if (predictions && predictions.length > 0) {
+      setPredictionData(predictions[0])
     }
-  ]
+  }, [predictions])
+
+  const handleAnalyze = async () => {
+    if (!searchSymbol.trim()) return
+
+    setLoading(true)
+    setError(null)
+    try {
+      await fetchPredictions(searchSymbol.trim().toUpperCase(), selectedTimeframe)
+    } catch (err) {
+      setError('Failed to fetch prediction. Please try again.')
+      console.error('Error fetching prediction:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Generate prediction cards from actual data or fallback to demo
+  const getPredictionCards = () => {
+    if (predictionData) {
+      const signal = predictionData.signal?.toUpperCase() || 'HOLD'
+      const sentiment = signal === 'BUY' ? 'bullish' : signal === 'SELL' ? 'bearish' : 'neutral'
+
+      return [{
+        symbol: predictionData.symbol || searchSymbol,
+        timeframe: selectedTimeframe === '1d' ? '1 day' : selectedTimeframe === '1w' ? '1 week' : selectedTimeframe === '1m' ? '1 month' : '3 months',
+        sentiment,
+        targetPrice: predictionData.predicted_price ? `₹${predictionData.predicted_price.toFixed(2)}` : 'N/A',
+        confidence: predictionData.confidence ? `${Math.round(predictionData.confidence * 100)}%` : '65%',
+        signal,
+        description: predictionData.explanation || 'AI-powered prediction based on technical analysis and market indicators.'
+      }]
+    }
+
+    // Fallback demo cards
+    return [
+      {
+        symbol: 'RELIANCE',
+        timeframe: '1 day',
+        sentiment: 'neutral',
+        targetPrice: 'N/A',
+        confidence: '65%',
+        signal: 'HOLD',
+        description: 'The stock shows mixed technical indicators with a neutral to slightly bullish market sentiment.'
+      }
+    ]
+  }
+
+  const predictionCards = getPredictionCards()
 
   const candlestickPatterns = [
     {
@@ -102,6 +124,18 @@ const AIPredictions = () => {
         <h1 className="text-3xl font-bold text-orange-500 mb-2">AI Stock Predictions</h1>
         <p className="text-gray-400">Advanced AI-powered market analysis and predictions</p>
       </div>
+
+      {/* Global Stock Search */}
+      <div className="mb-6">
+        <StockSearch />
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="mb-6 p-4 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Predictions */}
@@ -159,10 +193,25 @@ const AIPredictions = () => {
                   placeholder="Enter stock symbol (e.g., RELIANCE)"
                   value={searchSymbol}
                   onChange={(e) => setSearchSymbol(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleAnalyze()}
                   className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-orange-500"
                 />
-                <button className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-semibold transition-colors">
-                  Analyze
+                <select
+                  value={selectedTimeframe}
+                  onChange={(e) => setSelectedTimeframe(e.target.value)}
+                  className="px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-orange-500"
+                >
+                  <option value="1d">1 Day</option>
+                  <option value="1w">1 Week</option>
+                  <option value="1m">1 Month</option>
+                  <option value="3m">3 Months</option>
+                </select>
+                <button
+                  onClick={handleAnalyze}
+                  disabled={loading || !searchSymbol.trim()}
+                  className="px-6 py-3 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-500 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition-colors"
+                >
+                  {loading ? 'Analyzing...' : 'Analyze'}
                 </button>
               </div>
             </div>
@@ -172,11 +221,10 @@ const AIPredictions = () => {
                 <div key={index} className="bg-white/5 border border-white/10 rounded-lg p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-white">{pattern.name}</h4>
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      pattern.color === 'green' ? 'bg-green-500/20 text-green-500' :
+                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${pattern.color === 'green' ? 'bg-green-500/20 text-green-500' :
                       pattern.color === 'red' ? 'bg-red-500/20 text-red-500' :
-                      'bg-yellow-500/20 text-yellow-500'
-                    }`}>
+                        'bg-yellow-500/20 text-yellow-500'
+                      }`}>
                       {pattern.sentiment}
                     </span>
                   </div>
